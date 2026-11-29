@@ -2,13 +2,13 @@
   "package_id": "com.nolangarrett.gatevector",
   "edition": "202601",
   "name": "GateVector",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "min_app_version": "2.5.0",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "permissions": [
-    { "name": "network", "desc": "Check a selected flight with your own optional AirLabs key.", "whitelist": ["https://airlabs.co", "https://www.delta.com", "https://www.portseattle.org"] },
-    { "name": "location", "desc": "Optionally check if your phone is near SEA. Location is not used to identify a gate or floor." }
+    { "name": "network", "desc": "Optional flight checks and public community airport map requests.", "whitelist": ["https://airlabs.co", "https://www.delta.com", "https://www.portseattle.org", "https://qlever.dev", "https://www.openstreetmap.org", "https://openfreemap.org", "https://openmaptiles.org"] },
+    { "name": "location", "desc": "Recognize airport arrival and build offline packs while GateVector is open, when enabled. No live indoor navigation." }
   ],
   "supported_languages": ["en"]
 }

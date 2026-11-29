@@ -9,17 +9,18 @@
 </head>
 <body>
 <main>
-  <header><span class="wire">DEPARTURE INSTRUMENT / 01</span><h1>Gate<span>Vector</span></h1><p id="bridge-status" class="muted">Preparing G2 connection…</p></header>
+  <header><span class="wire">DEPARTURE INSTRUMENT / 02</span><h1>Gate<span>Vector</span></h1><p id="bridge-status" class="muted">Preparing G2 connection…</p></header>
   <section class="panel handoff" aria-labelledby="handoff-title">
     <h2 id="handoff-title">Start with your Delta trip</h2>
     <a class="button primary" href="https://www.delta.com/my-trips/s" target="_blank" rel="noopener noreferrer">Open Delta My Trips</a>
     <p>Enter your confirmation code and name only on Delta. Return here and save the flight details below. No automatic reservation sync.</p>
     <details><summary>Link didn’t open?</summary><p>Open this address in your phone browser and return to GateVector: <code>https://www.delta.com/my-trips/s</code></p></details>
   </section>
-  <section class="panel instrument" aria-label="Current flight and wayfinding">
+  <section class="panel instrument" aria-label="Flight, wayfinding and airports">
     <div class="tabs" role="tablist" aria-label="G2 view">
       <button type="button" role="tab" id="flight-tab" aria-controls="instrument-view" aria-selected="true">Flight</button>
       <button type="button" role="tab" id="route-tab" aria-controls="instrument-view" aria-selected="false" tabindex="-1">Wayfinding</button>
+      <button type="button" role="tab" id="airport-tab" aria-controls="instrument-view" aria-selected="false" tabindex="-1">Airports</button>
     </div>
     <div role="tabpanel" id="instrument-view" aria-labelledby="flight-tab" tabindex="0">
       <div id="hud" aria-label="Glasses display preview"><p id="hud-header"></p><p id="hud-headline"></p><p id="hud-body"></p><p id="hud-footer"></p></div>
@@ -33,6 +34,26 @@
           <div class="actions"><button id="locate" type="button">Check phone location</button><button id="watch" type="button" aria-pressed="false">Track vicinity</button></div><p id="location-status" role="status">Location is off.</p>
         </details>
         <a id="official-map" href="https://www.portseattle.org/sea/maps" target="_blank" rel="noopener noreferrer">Official SEA map (opens separately)</a>
+      </div>
+      <div id="airport-controls" hidden>
+        <canvas id="airport-map" width="288" height="106" hidden aria-label="North-up airport overview with mapped points and runways where available; not for navigation"></canvas>
+        <div class="actions"><button type="button" id="airport-prev">Previous airport card</button><button type="button" id="airport-next">Next airport card</button></div>
+        <p id="pack-source" class="muted"></p>
+        <p id="osm-credit" class="muted" hidden><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap contributors (ODbL)</a> · <a href="https://openfreemap.org/" rel="noopener noreferrer" target="_blank">OpenFreeMap</a> / <a href="https://openmaptiles.org/" rel="noopener noreferrer" target="_blank">© OpenMapTiles</a> for bundled maps.</p>
+        <button type="button" id="open-sea-route" hidden>Open signed SEA A/B wayfinding</button>
+        <label for="pack-landmark">Mapped landmark</label><select id="pack-landmark"><option value="">Select a mapped landmark</option></select>
+        <button type="button" id="confirm-landmark">Confirm I can see this sign</button><p id="landmark-status" class="muted" role="status"></p>
+        <label for="saved-packs">Offline packs</label><select id="saved-packs"><option value="">Choose a saved pack</option></select>
+        <div class="actions"><button type="button" id="download-pack-map">Check map details</button><button type="button" id="remove-pack">Remove selected pack</button></div>
+        <p id="pack-map-status" class="muted" role="status"></p><p id="pack-storage" class="muted" role="status"></p>
+        <h3>Automatic airport mode</h3>
+        <p>While GateVector is open, use the Even App’s phone location to recognize airports and save packs. Fixes are processed on this device, not saved to packs or sent to map services. Locking or closing the app can stop detection.</p>
+        <label class="toggle"><input type="checkbox" id="download-maps" checked> Allow optional public map downloads</label>
+        <p class="muted">A map request uses only the public candidate airport area (which can reveal a likely airport) and your usual network IP. Offline packs don’t require it.</p>
+        <button type="button" id="enable-airport" disabled>Enable automatic airport mode</button>
+        <p id="airport-status" role="status"></p><div id="airport-candidates" class="actions"></div>
+        <form id="airport-code-form" autocomplete="off"><label for="airport-code">Airport code</label><input id="airport-code" placeholder="IATA or ICAO, e.g. BTV" maxlength="12" autocapitalize="characters" required>
+          <button type="submit">Open offline airport pack</button><p id="airport-form-status" role="status"></p></form>
       </div>
       <div class="actions"><button type="button" id="refresh">Check flight now</button><button type="button" id="ack" hidden>Acknowledge gate change</button></div>
       <p id="feedback" role="status"></p>

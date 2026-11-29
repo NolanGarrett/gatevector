@@ -20,9 +20,10 @@ export function flightHud(state,now=Date.now()) {
   return [`${trip.number} / ${trip.origin}${s?.destination ? ` > ${s.destination}` : ''} / ${trip.day}`,headline,body,notice ? 'TAP  Acknowledge   |   UP  Check' : 'TAP  Wayfinding   |   UP  Check'];
 }
 
-export function routeHud(state,route,step,why) {
-  if (!route) return [state?.trip.origin === 'SEA' ? 'SEA / AIRSIDE WAYFINDING' : 'GATEVECTOR / WAYFINDING','ROUTE NOT READY',why,'TAP  Flight'];
-  return ['SEA / DEPARTURES / CONFIRMED START',`TO ${route.target.toUpperCase()}`,`STEP ${step+1}/${route.steps.length}  ${route.steps[step]}`,'UP / DOWN  Steps   |   TAP  Flight'];
+export function routeHud(state,route,step,why,hasPack=false) {
+  const next=hasPack?'Airports':'Flight';
+  if (!route) return [state?.trip.origin === 'SEA' ? 'SEA / AIRSIDE WAYFINDING' : 'GATEVECTOR / WAYFINDING','ROUTE NOT READY',why,`TAP  ${next}`];
+  return ['SEA / DEPARTURES / CONFIRMED START',`TO ${route.target.toUpperCase()}`,`STEP ${step+1}/${route.steps.length}  ${route.steps[step]}`,`UP / DOWN  Steps   |   TAP  ${next}`];
 }
 
 export function drawMap(canvas,path) {

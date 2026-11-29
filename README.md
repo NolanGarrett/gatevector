@@ -1,8 +1,18 @@
 # GateVector
 
-A Delta departure HUD and SEA airside wayfinding tool for Even G2. One Even Hub plugin: setup in the Even Realities App, flight and route cards on the glasses. No hosted service, proxy, second app, analytics, or shared flight-data key.
+A departure HUD, automatic offline airport packs, and signed-landmark SEA wayfinding for Even G2. Set up in the Even Realities App; read airport maps, landmarks, flights and supported routes on the glasses. No custom hosted service, proxy, second app, analytics, or shared flight-data key.
 
-**[Download GateVector 0.1.0 (`.ehpk`)](release/GateVector-0.1.0.ehpk)** · [Design](DESIGN.md)
+**[Download GateVector 0.2.0 (`.ehpk`)](release/GateVector-0.2.0.ehpk)** · [0.1.0 recovery package](release/GateVector-0.1.0.ehpk) · [Data sources and licensing](DATA.md)
+
+## Automatic airport packs
+
+1. Open GateVector in the Even App, select **Airports → Enable automatic airport mode**, and allow location when the Even App asks. A flight is not required. Uncheck **Allow optional public map downloads** before enabling if you want airport mode to remain offline-only.
+2. Keep GateVector open. It opens and saves a pack automatically after several fresh, accurate, low-motion fixes place you at the same airport for roughly 30–45 seconds. An ambiguous, stale, fast-moving or approximate fix does not choose a pack. Near a boundary, confirm a suggested airport or enter its IATA/ICAO code. The last saved pack stays available when location is off, denied or uncertain.
+3. On the glasses, tap through **Flight → Wayfinding → Airports** when airport mode is enabled or a pack is saved. Use up/down to see coverage, nearby/selected landmarks, gates, lounges and runway information where mapped. The overview map plots public points and runway geometry; a recent confirmed airport fix can show a coarse uncertainty circle, not a gate or floor. **Confirm I can see this sign** records a session-only landmark confirmation; it does not create a route. For supported SEA routes, use **Open signed SEA A/B wayfinding** and choose a visible signed starting landmark.
+
+**Offline coverage:** 9,610 airport profiles and 10,845 runway records in the OurAirports snapshot. OpenStreetMap contributes 19,618 labeled gate points at 896 airports and 267 named lounge points at 114 airports, plus richer map extracts for 27 airports. Coverage varies: many airports will have only a basic directory/runway profile, and mapped airports can still be missing terminals, gates, lounges or level information. Packs are assembled on this device, not shipped as city-specific packages. Up to 12 recent packs can be reopened offline or removed individually. Trip records retain the v0.1 app identity and storage key.
+
+**Location and network:** Detection runs only while the plugin is active and visible and resumes when reopened or brought to the foreground. No claim of detection while closed or locked. GateVector doesn't save or send phone fixes. If optional downloads are enabled, one bounded request may ask [QLever](https://qlever.dev/) for a mapped airport boundary once a stable candidate is found. The request contains only a public IATA/ICAO code, not the fix, itinerary, or account information; the service can infer a likely airport and receive normal network metadata such as IP. Requests can fail; the basic offline pack and bundled points remain usable. Signals detect airport vicinity, not airside access, an actual gate, or an indoor floor. Follow airport signs and staff.
 
 ## Get your flight onto G2
 
@@ -11,7 +21,7 @@ A Delta departure HUD and SEA airside wayfinding tool for Even G2. One Even Hub 
 3. Pick a saved leg. Use **Edit selected leg** when the board changes. Entered details show as **TRAVELER ENTERED** and remain available locally offline and after reopening. You can remove a leg at any time.
 4. To add several legs, expand **Paste multiple flight legs**, enter one line per leg (for example, `DL456 SEA 2026-12-01 ATL 23:50 A11`), and review before saving. Don’t paste a full reservation. Duplicate legs are not overwritten. The app does not retain the paste.
 
-On the glasses: tap to switch Flight / Wayfinding, swipe up on Flight to check the selected flight, swipe in Wayfinding for the previous/next step, double tap for the native exit prompt. A gate change interrupts the current view; tap once to acknowledge it. The phone has equivalent controls.
+On the glasses: tap to switch views, swipe up on Flight to check the selected flight, swipe in Wayfinding for the previous/next step, and double tap for the native exit prompt. A gate change interrupts the current view; tap once to acknowledge it. The phone has equivalent controls.
 
 ## Optional flight checks
 
@@ -23,7 +33,7 @@ Use [Delta’s official flight status](https://www.delta.com/flightstatus/search
 
 ## Native wayfinding coverage
 
-**SEA, departures level, after security:** Central Terminal A/B junction, the A and B piers, and Delta Sky Clubs near A1 and across from A11. Supported A gates: A1–A12, A14, A20 and A21. Supported B gates: B1, B3, B4, B5, B5A, B6, B7, B7A, B8–B12, B14, B15, B20 and B21. No other airports, concourses, train transfers, security crossings, lounge admission checks, walk-time estimates, or step-free routing in this version.
+**SEA, departures level, after security:** Central Terminal A/B junction, the A and B piers, and Delta Sky Clubs near A1 and across from A11. Supported A gates: A1–A12, A14, A20 and A21. Supported B gates: B1, B3, B4, B5, B5A, B6, B7, B7A, B8–B12, B14, B15, B20 and B21. Walking routes are not available at other airports. No train transfers, security crossings, lounge admission checks, walk-time estimates, or step-free routing.
 
 Select **Wayfinding**, choose the departure gate or a Sky Club, and confirm a signed landmark you can see. The original schematic shows the route from that start, not a position marker. Follow current airport signs; they take precedence. [Official SEA maps](https://www.portseattle.org/sea/maps) open separately. The optional Even phone fix shows coarse SEA vicinity, horizontal accuracy and **floor unknown**. It does not set your start, snap you to a gate or imply indoor positioning. Manual landmark selection remains available if permission is declined or a fix is unavailable. Location stays in memory while visible and is never sent or stored.
 
@@ -37,6 +47,6 @@ This is a **developer package**, not an Even Store listing. Downloading the `.eh
 - **QR developer preview:** Clone the repo, then run `npm ci` and `npm run dev -- --host 0.0.0.0`. On the same trusted Wi-Fi network, run `npx evenhub qr --url http://YOUR-COMPUTER-LAN-IP:5173`. Scan from **Even Hub Developer Mode** on your phone with G2 connected. This local development server is not needed for installed operation. See [Even Hub architecture and testing options](https://hub.evenrealities.com/docs/get-started/architecture).
 - **Official simulator:** While the development server runs, use `npx --yes --package=@evenrealities/evenhub-simulator@0.9.5 -- evenhub-simulator http://localhost:5173`. Linux needs WebKitGTK and a graphical session.
 
-Build with Node.js 20.19+, 22.12+, or newer supported Node. `npm test` exercises leg validation, exact provider matching, errors, gate changes, stale data, and SEA topology. `npm run build` creates the phone/SDK payload. With a Playwright Chromium installed, `node test/traveler.browser.mjs` exercises the production build, including leave/return, save, offline edit, reopen and wayfinding. `npm run pack` uses official Even Hub CLI `0.2.0` and the pinned SDK `0.0.16` to write the `.ehpk` under `release/`. Manifest minimum: Even Realities App 2.5.0.
+Build with Node.js 20.19+, 22.12+, or newer supported Node. `npm ci && npm test` covers arrival confidence, mapped boundaries, leg validation, flight sources, stale data and SEA topology. `npm run pack` builds and packages with official Even Hub CLI `0.2.0` and pinned SDK `0.0.16`. Manifest minimum: Even Realities App 2.5.0. With Playwright Chromium installed, `npm run test:browser` runs the production bundle through the flight UI and a simulated Flutter host using the real Even SDK. Tests cover cold arrival at Spokane C4, a second arrival at an unseeded Columbus B21, native lifecycle and graphics, a nearby/airborne negative, permission denial, manual fallback, and WebView reopen in airplane mode with only the native cache retained. The location and flight fixtures are synthetic; public map lookups were checked separately. Physical phone/G2 behavior is not established by these tests.
 
 GateVector is independent and unaffiliated. Airline information, airport signage and staff are authoritative. No claim of physical G2 validation or store access.

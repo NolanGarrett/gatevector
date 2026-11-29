@@ -1,10 +1,12 @@
 import './style.css';
-import { AppLocationAccuracy, waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
+import { AppLocationAccuracy, OsEventTypeList, waitForEvenAppBridge } from '@evenrealities/even_hub_sdk';
 import { applyUpdate, freshness, tripKey } from './flight.js';
 import { lookupFlight } from './provider.js';
 import { classifyFix, makeRoute, routeTarget, seaStarts } from './wayfinding.js';
 import { decodeTrips, encodeTrips, makeEnteredLeg, parseLegLines, MAX_LEGS, STORE_KEY } from './trips.js';
 import { decodeGesture, drawMap, flightHud, glassRenderer, routeHud } from './hud.js';
+import { airportMode } from './airport-mode.js';
+import { locationSession } from './location-session.js';
 
 const $=id=>document.getElementById(id);
 const doc=()=>{try{return localStorage.getItem(STORE_KEY);}catch{return null;}};
@@ -12,13 +14,21 @@ let {legs,active,runtime}=decodeTrips(doc());
 let bridge, sendGlass, bridgeStored=Promise.resolve(), revision=0, providerKey='', checking, view='flight', editing=null, pendingImport=[];
 
 let starting='', destination='gate', step=0, routeIdentity='', diagramId='', diagramImage=null;
-let watchWanted=false, watchLive=false, unsubLocation, watchWork=Promise.resolve(), locationRequest=0, phoneFix=null;
+let watchWanted=false, locationRequest=0, phoneFix=null, hostVisible=true, initialized=false, seaPackRoute=false;
 const routeInputs=['route-start','route-target','locate','watch'];
 const option=(label,value)=>new Option(label,value);
 $('route-start').append(...seaStarts.map(({id,label})=>option(label,id)));
 const entered=()=>legs.find(l=>tripKey(l.trip)===active);
 const current=()=>runtime.get(active) || entered();
 const message=(id,text)=>{ if($(id).textContent!==text) $(id).textContent=text; };
+const visible=()=>hostVisible&&!document.hidden;
+const airports=airportMode({$,getBridge:()=>bridge,visible,onChange:render,showAirport:()=>{seaPackRoute=false;setView('airport');},openSea:()=>{seaPackRoute=true;clearRoute();setView('route');}});
+const location=locationSession({getBridge:()=>initialized&&bridge,isVisible:visible,getMode:()=>airports.enabled()?'airport':watchWanted?'vicinity':'',
+  onFix:(fix,mode)=>{if(mode==='airport')airports.observe(fix);if(watchWanted){phoneFix=fix;presentFix();}},
+  onState:(s,mode)=>{if(mode==='airport')airports.setState(s);else if(s==='unavailable'){watchWanted=false;showWatch();message('location-status','Phone tracking is unavailable; consent or a fix may be missing.');}},
+  onPause:()=>{airports.pause();phoneFix=null;locationRequest++;}
+});
+airports.sessionChanged.addEventListener('change',()=>location.sync());
 
 function persist() {
   revision++;
@@ -65,12 +75,12 @@ function setView(next,focus=false) {
   render();
 }
 function getRoute(state) {
-  const isSea=state?.trip.origin==='SEA';
-  const target=routeTarget(state,destination);
+  const isSea=state?.trip.origin==='SEA'||seaPackRoute;
+  const target=seaPackRoute&&['club-a1','club-a11'].includes(destination)?destination:routeTarget(state?.trip.origin==='SEA'?state:null,destination);
   const route=makeRoute(isSea?'SEA':null,starting,target);
   const id=route?.path.join('/') || '';
   if(id!==routeIdentity){routeIdentity=id;step=0;}
-  const reason=!state ? 'Add a SEA departure leg in the Even App.' : !isSea ? 'Native routing covers SEA A/B only. Use your airport map.' :
+  const reason=!state&&!isSea ? 'Add a SEA departure leg in the Even App.' : !isSea ? 'Native routing covers SEA A/B only. Use your airport map.' :
     !target ? 'Gate missing, stale or outside SEA A/B coverage. Confirm with the airline or choose a Sky Club.' : 'In the Even App, choose a signed airside landmark you can see.';
   return {route,id,reason,isSea};
 }
@@ -78,23 +88,26 @@ function render() {
   const state=current();
   const notice=state?.notice;
   // A new reassignment must be visible even if it arrived while navigating.
-  const routeView=view==='route' && !notice;
+  const display=notice?'flight':view, routeView=display==='route',airportView=display==='airport';
   const {route,id,reason,isSea}=getRoute(state);
-  $('flight-tab').setAttribute('aria-selected',String(!routeView)); $('flight-tab').tabIndex=routeView?-1:0;
-  $('route-tab').setAttribute('aria-selected',String(routeView)); $('route-tab').tabIndex=routeView?0:-1;
-  $('instrument-view').setAttribute('aria-labelledby',routeView?'route-tab':'flight-tab');
+  for(const name of ['flight','route','airport']){
+    const item=$(`${name}-tab`);item.setAttribute('aria-selected',String(display===name));item.tabIndex=display===name?0:-1;
+  }
+  $('instrument-view').setAttribute('aria-labelledby',`${display}-tab`);
   $('route-controls').hidden=!routeView;
+  $('airport-controls').hidden=!airportView;
   $('official-map').hidden=Boolean(state && !isSea);
   $('previous').disabled=!route || step===0;
   $('next').disabled=!route || step===route.steps.length-1;
   for(const key of routeInputs) $(key).disabled=!isSea || (['watch','locate'].includes(key) && !bridge);
   $('refresh').disabled=!state || Boolean(checking);
   $('ack').hidden=!notice;
-  const lines=routeView ? routeHud(state,route,step,reason) : flightHud(state);
+  const airport=airports.render(legs,state,Boolean(bridge&&window.flutter_inappwebview),airportView);
+  const lines=airportView?airport.lines:routeView ? routeHud(state,route,step,reason,airports.hasPack()||airports.enabled()) : flightHud(state);
   for(const [i,name] of ['header','headline','body','footer'].entries()) message(`hud-${name}`,lines[i]);
   const canvas=$('map');canvas.hidden=!(routeView && route);
   if(routeView && route && id!==diagramId){drawMap(canvas,route.path);diagramImage=canvas.toDataURL('image/png').split(',')[1];diagramId=id;}
-  sendGlass?.({lines,image:routeView && route ? diagramImage : null,id:routeView ? id : ''});
+  sendGlass?.(airportView?airport:{lines,image:routeView && route ? diagramImage : null,id:routeView ? id : ''});
 }
 function stepBy(amount){const {route}=getRoute(current());if(route){step=Math.max(0,Math.min(route.steps.length-1,step+amount));render();}}
 function acknowledge(){const s=runtime.get(active);if(s?.notice){runtime.set(active,{...s,notice:null});persist();render();}}
@@ -115,17 +128,7 @@ async function refresh() {
   render();
 }
 function presentFix(){const f=classifyFix(phoneFix);message('location-status', f ? `${f.context} · ${f.latitude.toFixed(4)}, ${f.longitude.toFixed(4)} · ${f.accuracy ? `±${f.accuracy} m` : 'accuracy unknown'} · floor unknown` : 'No phone fix. Use a signed landmark.');}
-function reconcileWatch(){
-  watchWork=watchWork.then(async()=>{
-    const wanted=watchWanted && !document.hidden && Boolean(bridge);
-    if(wanted&&!watchLive){
-      unsubLocation=bridge.onAppLocationChanged(fix=>{if(watchWanted&&!document.hidden){phoneFix=fix;presentFix();}});
-      try {watchLive=await bridge.startAppLocationUpdates({accuracy:AppLocationAccuracy.Medium,intervalMs:4000,distanceFilter:15});}
-      catch {watchLive=false;}
-      if(!watchLive){unsubLocation();unsubLocation=null;watchWanted=false;showWatch();message('location-status','Phone tracking is unavailable; consent or a fix may be missing.');}
-    }else if(!wanted&&watchLive){unsubLocation?.();unsubLocation=null;watchLive=false;try{await bridge.stopAppLocationUpdates();}catch{/* host may be suspended */}}
-  });
-}
+
 function showWatch(){$('watch').setAttribute('aria-pressed',String(watchWanted));message('watch',watchWanted?'Stop tracking':'Track vicinity');}
 
 $('trip-form').addEventListener('submit',e=>{e.preventDefault();try{saveLeg(makeEnteredLeg(Object.fromEntries(new FormData(e.currentTarget))));message('form-feedback','Leg saved locally.');}catch(err){message('form-feedback',err.message);}});
@@ -142,32 +145,41 @@ $('save-import').onclick=()=>{
   if(added.length){legs.push(...added);active ||= tripKey(added[0].trip);persist();syncPicker();showForm(entered(),false);render();}
   pendingImport=[];$('review-list').replaceChildren();$('save-import').disabled=true;message('import-feedback',`${added.length} new leg(s) saved locally.`);
 };
-$('flight-tab').onclick=()=>setView('flight');$('route-tab').onclick=()=>setView('route');
-for(const key of ['flight','route']) $(`${key}-tab`).addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();setView(e.key==='Home'?'flight':e.key==='End'?'route':key==='flight'?'route':'flight',true);}});
+const tabs=['flight','route','airport'];
+for(const [i,key] of tabs.entries()){
+  $(`${key}-tab`).onclick=()=>{if(key==='route')seaPackRoute=false;setView(key);};
+  $(`${key}-tab`).addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();seaPackRoute=false;setView(tabs[e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3],true);}});
+}
 $('route-start').onchange=e=>{starting=e.target.value;render();};
 $('route-target').onchange=e=>{destination=e.target.value;render();};
 $('next').onclick=()=>stepBy(1);$('previous').onclick=()=>stepBy(-1);$('refresh').onclick=refresh;$('ack').onclick=acknowledge;
 $('connect').onsubmit=e=>{e.preventDefault();const field=$('provider-key');const value=field.value.trim();field.value='';if(!value){message('source-status','Enter your own AirLabs key.');return;}stopCheck();providerKey=value;$('forget-key').disabled=false;$('auto').disabled=false;message('source-status','Key set for this session only. Use Check flight now to test it.');render();};
 $('forget-key').onclick=()=>{stopCheck();providerKey='';for(const [k,s] of runtime){if(s.snapshot?.source==='provider')runtime.set(k,applyUpdate(s,Error('AirLabs disconnected')));}$('auto').checked=false;$('auto').disabled=true;$('forget-key').disabled=true;message('source-status','AirLabs is disconnected.');message('feedback','Any last checked details are stale. Edit from official information to use traveler-entered details again.');render();};
-$('locate').onclick=async()=>{const id=++locationRequest;message('location-status','Requesting phone location…');let fix;try{fix=await bridge.getAppLocation({accuracy:AppLocationAccuracy.Medium,timeoutMs:5000});}catch{/* unavailable */}if(id===locationRequest&&!document.hidden){phoneFix=fix;presentFix();}};
-$('watch').onclick=()=>{watchWanted=!watchWanted;showWatch();if(!watchWanted){phoneFix=null;locationRequest++;}message('location-status',watchWanted?'Waiting for an approximate fix…':'Location is off.');reconcileWatch();};
+$('locate').onclick=async()=>{const id=++locationRequest;message('location-status','Requesting phone location…');let fix;try{fix=await bridge.getAppLocation({accuracy:AppLocationAccuracy.Medium,timeoutMs:5000});}catch{/* unavailable */}if(id===locationRequest&&visible()){phoneFix=fix;presentFix();}};
+$('watch').onclick=()=>{watchWanted=!watchWanted;showWatch();if(!watchWanted){phoneFix=null;locationRequest++;}message('location-status',watchWanted?'Waiting for an approximate fix…':'Vicinity display is off.');void location.sync();};
 
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopCheck();phoneFix=null;locationRequest++;message('location-status','No phone fix is retained when hidden.');}reconcileWatch();render();});
+function visibility(force=false){if(!visible()){stopCheck();airports.pause();phoneFix=null;locationRequest++;message('location-status','No phone fix is retained when hidden.');}void location.sync(force);render();}
+document.addEventListener('visibilitychange',()=>visibility());
+window.addEventListener('pagehide',()=>{hostVisible=false;visibility();});
+window.addEventListener('pageshow',event=>{if(event.persisted){hostVisible=true;visibility(true);}});
 window.addEventListener('offline',()=>{stopCheck();for(const [k,s] of runtime){if(freshness(s)==='checked')runtime.set(k,applyUpdate(s,Error('Offline')));}message('feedback','Offline. Showing locally available details.');render();});
-setInterval(()=>{if(providerKey&&$('auto').checked&&!document.hidden&&navigator.onLine)void refresh();},180_000);
-setInterval(()=>{if(!document.hidden){render();if(phoneFix)presentFix();}},15_000);
+setInterval(()=>{if(providerKey&&$('auto').checked&&visible()&&navigator.onLine)void refresh();},180_000);
+setInterval(()=>{if(visible()){render();if(phoneFix)presentFix();}},15_000);
 
 syncPicker();showForm(entered(),false);render();
 setTimeout(()=>{if(!bridge)message('bridge-status','Phone preview · waiting for the Even App bridge');},1500);
 waitForEvenAppBridge().then(async b=>{
   bridge=b;const before=revision;
   sendGlass=glassRenderer(bridge,error=>message('bridge-status',error));
-  message('bridge-status','Even App bridge connected');
+  message('bridge-status',window.flutter_inappwebview?'Even App bridge connected':'Phone preview · native features require the Even App');
   bridge.onEvenHubEvent(event=>{
+    const eventType=event.sysEvent?.eventType;
+    if(eventType===OsEventTypeList.FOREGROUND_ENTER_EVENT){hostVisible=true;visibility(true);return;}
+    if([OsEventTypeList.FOREGROUND_EXIT_EVENT,OsEventTypeList.ABNORMAL_EXIT_EVENT,OsEventTypeList.SYSTEM_EXIT_EVENT].includes(eventType)){hostVisible=false;visibility();return;}
     const gesture=decodeGesture(event);
-    if(gesture==='tap'){if(current()?.notice)acknowledge();else setView(view==='flight'?'route':'flight');}
-    else if(gesture==='up' || gesture==='down'){if(view==='route'&&!current()?.notice)stepBy(gesture==='up'?-1:1);else if(gesture==='up')void refresh();}
-    else if(gesture==='exit'){watchWanted=false;showWatch();reconcileWatch();void bridge.shutDownPageContainer(1);}
+    if(gesture==='tap'){if(current()?.notice)acknowledge();else setView(view==='flight'?'route':view==='route'&&(airports.hasPack()||airports.enabled())?'airport':'flight');}
+    else if(gesture==='up' || gesture==='down'){if(view==='airport'&&!current()?.notice)airports.step(gesture==='up'?-1:1);else if(view==='route'&&!current()?.notice)stepBy(gesture==='up'?-1:1);else if(gesture==='up')void refresh();}
+    else if(gesture==='exit'){watchWanted=false;showWatch();void location.sync();void bridge.shutDownPageContainer(1);}
   });
   render();
   try {
@@ -175,5 +187,6 @@ waitForEvenAppBridge().then(async b=>{
     if(before===revision && !doc() && nativeData.legs.length){({legs,active,runtime}=nativeData);syncPicker();showForm(entered(),false);}
     else if(doc()) persist();
   }catch{/* WebView local storage remains available on a normal install. */}
-  render();
+  await airports.restore();
+  initialized=true;void location.sync();render();
 }).catch(()=>message('bridge-status','Phone preview · Even App bridge is unavailable'));

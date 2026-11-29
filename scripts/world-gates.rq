@@ -1,0 +1,7 @@
+PREFIX k: <https://www.openstreetmap.org/wiki/Key:>
+PREFIX geo: <http://www.opengis.net/ont/geosparql#>
+SELECT ?ref ?iata ?pt WHERE {
+  ?s k:aeroway "gate"; k:ref ?ref; geo:hasGeometry/geo:asWKT ?pt;
+    <http://www.opengis.net/rdf#sfIntersects> ?field .
+  ?field k:aeroway "aerodrome"; k:iata ?iata .
+} LIMIT 50000
