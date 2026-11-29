@@ -1,0 +1,23 @@
+{
+  "name": "gatevector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base ./",
+    "test": "node --test test/*.test.js",
+    "pack": "npm run build && evenhub pack app.json dist -o release/GateVector-0.1.0.ehpk"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "0.0.16"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-cli": "0.2.0",
+    "playwright": "1.65.1",
+    "vite": "8.4.0"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

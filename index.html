@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#07100b">
+  <title>GateVector</title>
+</head>
+<body>
+<main>
+  <header><span class="wire">DEPARTURE INSTRUMENT / 01</span><h1>Gate<span>Vector</span></h1><p id="bridge-status" class="muted">Preparing G2 connection…</p></header>
+  <section class="panel handoff" aria-labelledby="handoff-title">
+    <h2 id="handoff-title">Start with your Delta trip</h2>
+    <a class="button primary" href="https://www.delta.com/my-trips/s" target="_blank" rel="noopener noreferrer">Open Delta My Trips</a>
+    <p>Enter your confirmation code and name only on Delta. Return here and save the flight details below. No automatic reservation sync.</p>
+    <details><summary>Link didn’t open?</summary><p>Open this address in your phone browser and return to GateVector: <code>https://www.delta.com/my-trips/s</code></p></details>
+  </section>
+  <section class="panel instrument" aria-label="Current flight and wayfinding">
+    <div class="tabs" role="tablist" aria-label="G2 view">
+      <button type="button" role="tab" id="flight-tab" aria-controls="instrument-view" aria-selected="true">Flight</button>
+      <button type="button" role="tab" id="route-tab" aria-controls="instrument-view" aria-selected="false" tabindex="-1">Wayfinding</button>
+    </div>
+    <div role="tabpanel" id="instrument-view" aria-labelledby="flight-tab" tabindex="0">
+      <div id="hud" aria-label="Glasses display preview"><p id="hud-header"></p><p id="hud-headline"></p><p id="hud-body"></p><p id="hud-footer"></p></div>
+      <div id="route-controls" hidden>
+        <canvas id="map" width="288" height="106" hidden aria-label="Schematic of airside route, not to scale"></canvas>
+        <label for="route-target">Route destination</label><select id="route-target"><option value="gate">Departure gate</option><option value="club-a1">Delta Sky Club near A1</option><option value="club-a11">Delta Sky Club across from A11</option></select>
+        <label for="route-start">Confirmed starting landmark</label><select id="route-start"><option value="">Choose a signed landmark</option></select>
+        <p class="muted">SEA A/B departures, after security. Check airport signs. No live indoor dot.</p>
+        <div class="actions"><button type="button" id="previous">Previous step</button><button type="button" id="next">Next step</button></div>
+        <details><summary>Phone location (optional)</summary><p>Only a rough airport-vicinity hint. A phone fix can’t verify your floor or choose a route start.</p>
+          <div class="actions"><button id="locate" type="button">Check phone location</button><button id="watch" type="button" aria-pressed="false">Track vicinity</button></div><p id="location-status" role="status">Location is off.</p>
+        </details>
+        <a id="official-map" href="https://www.portseattle.org/sea/maps" target="_blank" rel="noopener noreferrer">Official SEA map (opens separately)</a>
+      </div>
+      <div class="actions"><button type="button" id="refresh">Check flight now</button><button type="button" id="ack" hidden>Acknowledge gate change</button></div>
+      <p id="feedback" role="status"></p>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="trip-title">
+    <h2 id="trip-title">Your flight legs</h2>
+    <label for="trips">Selected leg</label><select id="trips"><option value="">No saved legs</option></select>
+    <div class="actions"><button type="button" id="edit" disabled>Edit selected leg</button><button type="button" id="add">Add another leg</button><button type="button" id="remove" disabled>Remove selected leg</button></div>
+    <form id="trip-form" autocomplete="off">
+      <h3 id="form-title">Add flight details</h3>
+      <p class="muted">Copy these details from Delta or airport signs. No booking code or passenger name.</p>
+      <div class="fields">
+        <label>Delta flight number<input name="number" placeholder="DL456" required maxlength="8"></label>
+        <label>Origin<input name="origin" placeholder="SEA" required maxlength="3" autocapitalize="characters"></label>
+        <label>Departure date at origin<input name="day" type="date" required></label>
+        <label>Destination<input name="destination" placeholder="Optional" maxlength="3" autocapitalize="characters"></label>
+        <label>Scheduled departure<input name="scheduled" type="time"></label>
+        <label>Updated departure<input name="updated" type="time"></label>
+        <label>Updated departure date<input name="updatedDay" type="date"></label>
+        <label>Gate<input name="gate" placeholder="Optional" maxlength="10" autocapitalize="characters"></label>
+      </div>
+      <p class="muted">Use departure-airport local time. Enter an updated date if the departure crosses midnight.</p>
+      <button type="submit" class="primary">Save leg</button><p id="form-feedback" role="status"></p>
+    </form>
+    <details><summary>Paste multiple flight legs</summary>
+      <p>One line per leg: flight, origin, local date, optional destination, 24-hour time and gate. Don’t paste a booking code or a full reservation.</p>
+      <p><code>DL456 SEA 2026-12-01 ATL 23:50 A11</code></p>
+      <label>Flight lines<textarea id="paste" rows="3" maxlength="4096" autocomplete="off" spellcheck="false"></textarea></label>
+      <div class="actions"><button id="preview" type="button">Review flight lines</button><button id="save-import" type="button" disabled>Save reviewed legs</button></div>
+      <p id="import-feedback" role="status"></p><ul id="review-list"></ul>
+    </details>
+  </section>
+  <section class="panel" aria-labelledby="data-title"><h2 id="data-title">Optional flight data</h2>
+    <p>Manual flights work without any key. AirLabs may require an eligible account or plan; it usually covers departures up to 10 hours ahead.</p>
+    <form id="connect" autocomplete="off">
+      <label>Your AirLabs key<input id="provider-key" type="password" autocomplete="off" spellcheck="false" maxlength="250"></label>
+      <div class="actions"><button id="enable-provider" type="submit">Use key for this session</button><button id="forget-key" type="button" disabled>Disconnect AirLabs</button></div>
+    </form>
+    <p id="source-status" role="status">AirLabs is disconnected.</p>
+    <p>When connected, checks send the flight number, origin and your key directly to AirLabs. Automatic checks are off unless enabled and only run while this view is visible.</p>
+    <label class="toggle"><input type="checkbox" id="auto" disabled> Check selected flight every 3 minutes while visible</label>
+    <a href="https://www.delta.com/flightstatus/search" target="_blank" rel="noopener noreferrer">Official Delta flight status (opens separately)</a>
+  </section>
+  <footer>GateVector is unaffiliated with Delta, AirLabs, Port of Seattle, and Even Realities.</footer>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
