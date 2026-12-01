@@ -1,14 +1,14 @@
 {
   "name": "gatevector",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base ./",
     "test": "node --test test/*.test.js",
-    "test:browser": "node test/traveler.browser.mjs && node test/airports.browser.mjs",
-    "pack": "npm run build && evenhub pack app.json dist --sdk-ver 0.0.16 --json -o release/GateVector-0.2.1.ehpk"
+    "test:browser": "node test/traveler.browser.mjs && node test/airports.browser.mjs && node test/itinerary.browser.mjs",
+    "pack": "npm run build && evenhub pack app.json dist --sdk-ver 0.0.16 --json -o release/GateVector-0.2.2.ehpk"
   },
   "dependencies": {
     "@evenrealities/even_hub_sdk": "0.0.16",

@@ -6,6 +6,7 @@ import { classifyFix, makeRoute, routeTarget, seaStarts } from './wayfinding.js'
 import { decodeTrips, encodeTrips, makeEnteredLeg, parseLegLines, MAX_LEGS, STORE_KEY } from './trips.js';
 import { decodeGesture, drawMap, flightHud, glassRenderer, routeHud } from './hud.js';
 import { airportMode } from './airport-mode.js';
+import { itineraryMaps } from './itinerary-maps.js';
 import { locationSession } from './location-session.js';
 
 const $=id=>document.getElementById(id);
@@ -23,6 +24,7 @@ const current=()=>runtime.get(active) || entered();
 const message=(id,text)=>{ if($(id).textContent!==text) $(id).textContent=text; };
 const visible=()=>hostVisible&&!document.hidden;
 const airports=airportMode({$,getBridge:()=>bridge,visible,onChange:render,showAirport:()=>{seaPackRoute=false;setView('airport');},openSea:()=>{seaPackRoute=true;clearRoute();setView('route');}});
+const planned=itineraryMaps($,airports.detailFor,render);
 const location=locationSession({getBridge:()=>initialized&&bridge,isVisible:visible,getMode:()=>airports.enabled()?'airport':watchWanted?'vicinity':'',
   onFix:(fix,mode)=>{if(mode==='airport')airports.observe(fix);if(watchWanted){phoneFix=fix;presentFix();}},
   onState:(s,mode)=>{if(mode==='airport')airports.setState(s);else if(s==='unavailable'){watchWanted=false;showWatch();message('location-status','Phone tracking is unavailable; consent or a fix may be missing.');}},
@@ -56,6 +58,7 @@ function showForm(leg=null, focus=true) {
   if(focus) form.elements.number.focus();
 }
 function saveLeg(leg) {
+  seaPackRoute=false;
   const key=tripKey(leg.trip);
   if(editing && editing!==key && legs.some(x=>tripKey(x.trip)===key)) throw Error('This flight leg already exists. Edit that leg instead.');
   const index=legs.findIndex(x=>tripKey(x.trip)===(editing||key));
@@ -66,6 +69,7 @@ function saveLeg(leg) {
   active=key;persist();syncPicker();showForm(leg,false);render();
 }
 function selectLeg(key) {
+  seaPackRoute=false;
   if(key===active || !legs.some(l=>tripKey(l.trip)===key)) return;
   stopCheck();active=key;clearRoute();persist();syncPicker();showForm(entered(),false);message('feedback','');render();
 }
@@ -86,6 +90,7 @@ function getRoute(state) {
 }
 function render() {
   const state=current();
+  const plannedCode=planned.sync(legs,state);
   const notice=state?.notice;
   // A new reassignment must be visible even if it arrived while navigating.
   const display=notice?'flight':view, routeView=display==='route',airportView=display==='airport';
@@ -94,7 +99,11 @@ function render() {
     const item=$(`${name}-tab`);item.setAttribute('aria-selected',String(display===name));item.tabIndex=display===name?0:-1;
   }
   $('instrument-view').setAttribute('aria-labelledby',`${display}-tab`);
-  $('route-controls').hidden=!routeView;
+  const seaView=routeView&&(seaPackRoute||plannedCode==='SEA'&&isSea);
+  const mapView=routeView&&!seaView;
+  $('itinerary-controls').hidden=!routeView||seaPackRoute;
+  $('itinerary-detail').hidden=!mapView;
+  $('route-controls').hidden=!seaView;
   $('airport-controls').hidden=!airportView;
   $('official-map').hidden=Boolean(state && !isSea);
   $('previous').disabled=!route || step===0;
@@ -103,13 +112,14 @@ function render() {
   $('refresh').disabled=!state || Boolean(checking);
   $('ack').hidden=!notice;
   const airport=airports.render(legs,state,Boolean(bridge&&window.flutter_inappwebview),airportView);
-  const lines=airportView?airport.lines:routeView ? routeHud(state,route,step,reason,airports.hasPack()||airports.enabled()) : flightHud(state);
+  const chart=mapView?planned.render(state,airports.hasPack()||airports.enabled()?'Airports':'Flight'):null;
+  const lines=chart?chart.lines:airportView?airport.lines:routeView ? routeHud(state,route,step,reason,airports.hasPack()||airports.enabled()) : flightHud(state);
   for(const [i,name] of ['header','headline','body','footer'].entries()) message(`hud-${name}`,lines[i]);
   const canvas=$('map');canvas.hidden=!(routeView && route);
   if(routeView && route && id!==diagramId){drawMap(canvas,route.path);diagramImage=canvas.toDataURL('image/png').split(',')[1];diagramId=id;}
-  sendGlass?.(airportView?airport:{lines,image:routeView && route ? diagramImage : null,id:routeView ? id : ''});
+  sendGlass?.(chart|| (airportView?airport:{lines,image:routeView && route ? diagramImage : null,id:routeView ? id : ''}));
 }
-function stepBy(amount){const {route}=getRoute(current());if(route){step=Math.max(0,Math.min(route.steps.length-1,step+amount));render();}}
+function stepBy(amount){if(!seaPackRoute&&($('itinerary-airport').value!=='SEA'||current()?.trip.origin!=='SEA')){planned.step(amount);return;}const {route}=getRoute(current());if(route){step=Math.max(0,Math.min(route.steps.length-1,step+amount));render();}}
 function acknowledge(){const s=runtime.get(active);if(s?.notice){runtime.set(active,{...s,notice:null});persist();render();}}
 function stopCheck(){checking?.abort();checking=undefined;}
 async function refresh() {

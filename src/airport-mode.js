@@ -188,5 +188,5 @@ export function airportMode({$,getBridge,visible,onChange,showAirport,openSea}){
   $('open-sea-route').onclick=openSea;
   function step(n){stage+=n;onChange();}
   $('airport-prev').onclick=()=>step(-1);$('airport-next').onclick=()=>step(1);
-  return {enabled:()=>state.auto,hasPack:()=>Boolean(active()),restore,render,observe,pause,setState,step,sessionChanged};
+  return {detailFor:lookup,enabled:()=>state.auto,hasPack:()=>Boolean(active()),restore,render,observe,pause,setState,step,sessionChanged};
 }

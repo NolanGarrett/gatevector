@@ -10,12 +10,12 @@ export function flightHud(state,now=Date.now()) {
   const {trip,snapshot:s,notice}=state;
   const f=freshness(state,now);
   const source=f==='checked' || f==='stale' ? `${f.toUpperCase()} / AIRLABS${s.checkedAt ? ` / ${Math.max(0,Math.floor((now-s.checkedAt)/60000))}m ago` : ''}` : f==='entered' ? 'TRAVELER ENTERED' : 'UNAVAILABLE';
-  const headline=notice ? `GATE CHANGE: ${notice.from} > ${notice.to}` : s?.gate ? `GATE ${s.gate}` : 'GATE NOT KNOWN';
+  const headline=notice ? `GATE CHANGE: ${notice.from} > ${notice.to}` : s?.gate ? `GATE ${s.gate}` : (f==='entered'?'NO GATE IN ITINERARY':'GATE NOT REPORTED');
   const estimate=s?.estimateTime ? `  Updated ${stamp(s.estimateTime,s.estimateDay,trip.day)}` : '';
   const actual=s?.actualTime ? `  Actual ${stamp(s.actualTime,s.actualDay,trip.day)}` : '';
-  const time=s?.localTime ? `Dep ${s.localTime}${actual || estimate} local` : 'Departure time unknown';
+  const time=s?.localTime ? `${f==='entered'?'Scheduled':'Dep'} ${s.localTime}${actual || estimate} local` : 'Departure time unknown';
   const delay=s?.delayMinutes > 0 ? `Delay +${s.delayMinutes} min` : '';
-  const status=[names[s?.status || 'unknown'],delay].filter(Boolean).join(' / ');
+  const status=[f==='entered'?'Live status not checked':names[s?.status || 'unknown'],delay].filter(Boolean).join(' / ');
   const body=[time,status,source,notice && s?.gate !== notice.to ? 'Last change; current gate unconfirmed' : ''].filter(Boolean).join('\n');
   return [`${trip.number} / ${trip.origin}${s?.destination ? ` > ${s.destination}` : ''} / ${trip.day}`,headline,body,notice ? 'TAP  Acknowledge   |   UP  Check' : 'TAP  Wayfinding   |   UP  Check'];
 }

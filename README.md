@@ -2,7 +2,7 @@
 
 A departure HUD, automatic offline airport packs, and signed-landmark SEA wayfinding for Even G2. Set up in the Even Realities App; read airport maps, landmarks, flights and supported routes on the glasses. No custom hosted service, proxy, second app, analytics, or shared flight-data key.
 
-**[Download GateVector 0.2.1 (`.ehpk`)](release/GateVector-0.2.1.ehpk)** · [0.1.0 recovery package](release/GateVector-0.1.0.ehpk) · [Data sources and licensing](DATA.md)
+**[Download GateVector 0.2.2 (`.ehpk`)](release/GateVector-0.2.2.ehpk)** · [0.1.0 recovery package](release/GateVector-0.1.0.ehpk) · [Data sources and licensing](DATA.md)
 
 ## Automatic airport packs
 
@@ -31,7 +31,11 @@ AirLabs documents a window of up to **10 hours ahead**. GateVector matches an ex
 
 Use [Delta’s official flight status](https://www.delta.com/flightstatus/search) or airport boards if no provider result is available. AirLabs’ credential-free error response was read cross-origin in Chromium. An authorized live lookup and the installed phone network path have **not** been verified; synthetic responses test the rest of the flow. No supported keyless Delta feed is included.
 
-## Native wayfinding coverage
+## Itinerary maps and native wayfinding
+
+Saving or reopening flight legs prepares bundled offline maps for their distinct origins and destinations without location access or an API key. Wayfinding starts at the selected departure; choose any itinerary airport to explore mapped gates and other landmarks. A point on the map is not a gate assignment or a walking route. The Airports tab separately handles optional arrival detection.
+
+### Signed SEA departures
 
 **SEA, departures level, after security:** Central Terminal A/B junction, the A and B piers, and Delta Sky Clubs near A1 and across from A11. Supported A gates: A1–A12, A14, A20 and A21. Supported B gates: B1, B3, B4, B5, B5A, B6, B7, B7A, B8–B12, B14, B15, B20 and B21. Walking routes are not available at other airports. No train transfers, security crossings, lounge admission checks, walk-time estimates, or step-free routing.
 

@@ -24,6 +24,14 @@
     </div>
     <div role="tabpanel" id="instrument-view" aria-labelledby="flight-tab" tabindex="0">
       <div id="hud" aria-label="Glasses display preview"><p id="hud-header"></p><p id="hud-headline"></p><p id="hud-body"></p><p id="hud-footer"></p></div>
+      <div id="itinerary-controls" hidden>
+        <label for="itinerary-airport">Itinerary airport</label><select id="itinerary-airport"></select>
+        <div id="itinerary-detail"><canvas id="itinerary-map" width="288" height="106" hidden aria-label="Offline overview of the selected itinerary airport"></canvas>
+          <label for="itinerary-landmark">Itinerary landmark</label><select id="itinerary-landmark"></select>
+          <p class="muted" id="itinerary-coverage"></p>
+          <p class="muted">Map data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · OpenFreeMap / OpenMapTiles · OurAirports.</p>
+        </div>
+      </div>
       <div id="route-controls" hidden>
         <canvas id="map" width="288" height="106" hidden aria-label="Schematic of airside route, not to scale"></canvas>
         <label for="route-target">Route destination</label><select id="route-target"><option value="gate">Departure gate</option><option value="club-a1">Delta Sky Club near A1</option><option value="club-a11">Delta Sky Club across from A11</option></select>
