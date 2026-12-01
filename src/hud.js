@@ -60,12 +60,16 @@ export function glassRenderer(bridge, onError) {
     const [x,y,width,height] = [[12,10,552,33],[12,45,552,42],hasMap ? [12,95,257,122] : [12,98,552,139],[12,236,552,42]][index];
     return new TextContainerProperty({xPosition:x,yPosition:y,width,height,containerID:index+1,containerName:`hud${index}`,paddingLength:4,borderWidth:index===1?1:0,borderColor:12,isEventCapture:index===2?1:0,content});
   };
-  let initialized=false, old=null, pending=null, busy=false;
+  const layout=(lines,hasMap)=>{
+    const page={containerTotalNum:hasMap?5:4,textObject:lines.map((line,i)=>positioned(line,i,hasMap))};
+    if(hasMap)page.imageObject=[new ImageContainerProperty({xPosition:273,yPosition:99,width:288,height:106,containerID:5,containerName:'routeMap'})];
+    return page;
+  };
+  let initialized=false, old=null, pending=null, busy=false, mapError=false;
   async function send({lines,image,id}) {
     const hasMap=Boolean(image);
     if (!initialized || hasMap!==Boolean(old?.image)) {
-      const page={containerTotalNum:hasMap?5:4,textObject:lines.map((line,i)=>positioned(line,i,hasMap))};
-      if (hasMap) page.imageObject=[new ImageContainerProperty({xPosition:273,yPosition:99,width:288,height:106,containerID:5,containerName:'routeMap'})];
+      const page=layout(lines,hasMap);
       if (!initialized) {
         if(await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(page))!==0) throw Error('Glasses did not accept the startup page.');
         initialized=true;
@@ -76,9 +80,18 @@ export function glassRenderer(bridge, onError) {
         if(!await bridge.textContainerUpgrade(new TextContainerUpgrade({containerID:i+1,containerName:`hud${i}`,content,contentOffset:0,contentLength:0}))) throw Error('Glasses did not accept the update.');
       }
     }
-    if(hasMap && id!==old?.id) {
-      const result=await bridge.updateImageRawData(new ImageRawDataUpdate({containerID:5,containerName:'routeMap',imageData:image}));
-      if(result!=='success') onError('Glasses map unavailable; use the text steps.');
+    if(hasMap && (!old?.image || id!==old.id)) {
+      let result;
+      try {result=await bridge.updateImageRawData(new ImageRawDataUpdate({containerID:5,containerName:'routeMap',imageData:image}));}catch{/* clear any previous bitmap below */}
+      if(result!=='success'){
+        mapError=true;
+        onError('Glasses map unavailable; use the text cards.');
+        // A failed upload must not leave a previous airport or gate image next to new text.
+        old=null;
+        if(await bridge.rebuildPageContainer(new RebuildPageContainer(layout(lines,false))))old={lines,image:false,id:null};
+        return;
+      }
+      if(mapError){mapError=false;onError(null);}
     }
     old={lines,image:hasMap,id};
   }

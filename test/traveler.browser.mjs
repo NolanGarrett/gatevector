@@ -23,7 +23,7 @@ try {
   // Return to the plugin with ordinary flight fields, not a PNR.
   await fill('Delta flight number','DL456'); await fill('Origin','SEA'); await fill('Departure date at origin','2026-12-01');
   await fill('Destination','ATL'); await fill('Scheduled departure','23:50'); await fill('Updated departure','00:25');
-  await fill('Updated departure date','2026-12-02'); await fill('Gate','A11');
+  await fill('Updated departure date','2026-12-02'); await fill('Departure gate','A11');
   await p.getByRole('button',{name:'Save leg'}).click();
   await p.getByText('GATE A11',{exact:true}).waitFor();
   assert.match(await p.locator('#hud').innerText(),/TRAVELER ENTERED/);
@@ -36,7 +36,7 @@ try {
   await reopened.getByText('GATE A11',{exact:true}).waitFor();
   await context.setOffline(true);
   await reopened.getByRole('button',{name:'Edit selected leg'}).click();
-  await reopened.getByLabel('Gate',{exact:true}).fill('B5A'); await reopened.getByRole('button',{name:'Save leg'}).click();
+  await reopened.getByLabel('Departure gate',{exact:true}).fill('B5A'); await reopened.getByRole('button',{name:'Save leg'}).click();
   await reopened.getByText('GATE B5A',{exact:true}).waitFor();
   await reopened.getByRole('tab',{name:'Wayfinding'}).click();
   await reopened.getByLabel('Confirmed starting landmark',{exact:true}).selectOption('A1');

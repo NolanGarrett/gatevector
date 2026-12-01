@@ -1,6 +1,7 @@
 node_modules/
 dist/
 playwright-report/
+/.local-playwright/
 test-results/
 *.log
 .env*

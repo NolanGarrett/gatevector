@@ -1,8 +1,8 @@
 # GateVector
 
-A departure HUD, automatic offline airport packs, and signed-landmark SEA wayfinding for Even G2. Set up in the Even Realities App; read airport maps, landmarks, flights and supported routes on the glasses. No custom hosted service, proxy, second app, analytics, or shared flight-data key.
+A flight HUD, offline connection and final-arrival maps, and signed-landmark SEA wayfinding for Even G2. Set up in the Even Realities App; the phone preview and glasses use the same itinerary bitmap. No custom hosted service, proxy, second app, analytics, or shared flight-data key.
 
-**[Download GateVector 0.2.2 (`.ehpk`)](release/GateVector-0.2.2.ehpk)** · [0.1.0 recovery package](release/GateVector-0.1.0.ehpk) · [Data sources and licensing](DATA.md)
+**[Download GateVector 0.2.3 (`.ehpk`)](release/GateVector-0.2.3.ehpk)** · [Previous packages](release/) · [Data sources and licensing](DATA.md)
 
 ## Automatic airport packs
 
@@ -17,7 +17,7 @@ A departure HUD, automatic offline airport packs, and signed-landmark SEA wayfin
 ## Get your flight onto G2
 
 1. Open GateVector in the Even Realities App and select **Open Delta My Trips**. Enter your confirmation code and name **only on Delta’s site**. If the Even WebView won’t open the link, use the address shown under **Link didn’t open?** in your phone browser.
-2. Return to GateVector. Save the Delta flight number, origin, and departure date **at that origin**. Destination, scheduled time, updated time/date, and gate are optional. Copy only those fields from Delta or airport signs. **No key needed.** This is a manual handoff, not a reservation import or sync.
+2. Return to GateVector. Save the Delta flight number, origin, and departure date **at that origin**. Add the destination for arrival maps, then optionally enter the departure gate and, separately, the arrival gate and destination-local arrival time/date. Copy only those fields from Delta or airport signs. **No key needed.** This is a manual handoff, not a reservation import or sync.
 3. Pick a saved leg. Use **Edit selected leg** when the board changes. Entered details show as **TRAVELER ENTERED** and remain available locally offline and after reopening. You can remove a leg at any time.
 4. To add several legs, expand **Paste multiple flight legs**, enter one line per leg (for example, `DL456 SEA 2026-12-01 ATL 23:50 A11`), and review before saving. Don’t paste a full reservation. Duplicate legs are not overwritten. The app does not retain the paste.
 
@@ -25,15 +25,21 @@ On the glasses: tap to switch views, swipe up on Flight to check the selected fl
 
 ## Optional flight checks
 
-GateVector can check the selected Delta flight with [AirLabs Schedules](https://airlabs.co/docs/schedules). Enter **your own** key in GateVector’s phone panel, then choose **Check flight now**. The key is held in this session only. Requests go directly over HTTPS to `airlabs.co` with flight number, origin, and key. Use only a key and plan that permit this usage; AirLabs specifies the key as a query parameter, so its service and network debugging tools may record it. No requests are sent until you connect and check, or explicitly enable checks every 3 minutes while the WebView is visible. There is no background push.
+Use [AirLabs Free signup](https://airlabs.co/signup?package=free&cycle=monthly) for a personal key. Enter **your own** key in GateVector’s phone panel and choose **Use key for this session → Verify Free schedules access**. This sends one [Schedules](https://airlabs.co/docs/schedules) request for up to one current departure from Miami, not your trip. A valid result confirms the key was accepted and says whether a sample, gate or status was reported. Free schedules can omit gates and status; a working key is not a gate feed. GateVector does not sign you up, change your plan, or call paid-only endpoints.
 
-AirLabs documents a window of up to **10 hours ahead**. GateVector matches an exact flight number, origin and **scheduled departure’s local date**; it refuses ambiguous, incomplete or mismatched results. `CHECKED` means GateVector recently fetched the result, not that the provider’s underlying data is current. `STALE` means you reopened the app with a locally cached result, disconnected the provider, a check failed, or the last successful check is at least five minutes old. Missing gate, delay or status remains unknown. Only the last normalized result and pending gate change per saved leg are retained on the phone; a cached value never becomes fresh or drives a route after reopening. Edit the leg with verified details to use manual routing again. The app compares consecutive known provider gates for the selected flight; a differing gate raises an on-screen notice until acknowledged. A checked gate route is reset on reassignment and removed when the gate is missing, stale or outside native coverage. Uncheck automatic checks or disconnect the provider any time.
+**Check flight now** looks up the selected leg by flight number, origin, and scheduled departure’s local date, and also requires a matching destination if you entered one. AirLabs documents schedules up to **10 hours ahead**. Ambiguous, incomplete or mismatched results are not used. The key is held in memory for this session only. Requests go directly over HTTPS to `airlabs.co`; AirLabs requires the key as a query parameter, so the provider or network debugging tools can record it. No automatic checks run unless you enable them; they are limited to 12 per session, every three minutes while visible.
+
+`CHECKED` means recently fetched, not independently verified against current signs. Provider gates become `STALE` after five minutes, a failed check, disconnect, going offline or reopening. They stop driving map markers and routes. Itinerary maps can fall back to a separately entered gate, marked `ENTERED`. A reported gate without a usable coordinate remains text-only. The app retains only normalized, leg-scoped data and a pending departure-gate change; it never promotes a cached arrival or departure gate back to fresh. A departure-gate change interrupts the current view until acknowledged.
 
 Use [Delta’s official flight status](https://www.delta.com/flightstatus/search) or airport boards if no provider result is available. AirLabs’ credential-free error response was read cross-origin in Chromium. An authorized live lookup and the installed phone network path have **not** been verified; synthetic responses test the rest of the flow. No supported keyless Delta feed is included.
 
 ## Itinerary maps and native wayfinding
 
-Saving or reopening flight legs prepares bundled offline maps for their distinct origins and destinations without location access or an API key. Wayfinding starts at the selected departure; choose any itinerary airport to explore mapped gates and other landmarks. A point on the map is not a gate assignment or a walking route. The Airports tab separately handles optional arrival detection.
+Open **Wayfinding** to see the selected leg’s destination; use **Itinerary airport** to switch to its origin or another saved stop, or enter any supported airport code. Existing signed SEA A/B departure routing stays available. On G2, tap over from **Flight** and swipe up/down through map cards; the phone also shows all the airport’s guidance and source links. The left side lists gate assignments and directions. The right diagram shows a filled circle for a mapped arrival gate, a square for a mapped departure gate, and diamonds for mapped Sky Club vicinities. Club directions without a usable map point stay text-only.
+
+Connections pair an inbound arrival with an onward departure **at the same airport**. GateVector uses destination-local arrival and origin-local onward departure details, when available. A break of at least 24 hours with known times, or more than one date apart when arrival time is unknown, normally ends that journey. Use **Journey ends here** for a deliberate stop or **Connection continues** to override the time cutoff for a long layover. If the timing is ambiguous, enter the destination-local arrival date and time or set the journey explicitly. Rideshare, rental and transit directions appear only on final-destination cards, including outbound stops before a later return.
+
+Bundled guidance covers Delta Sky Clubs at SLC, ATL and JAX; JAX and GEG have airport-sourced rideshare and rental directions. No Delta Sky Club is verified in the Spokane offline data. Elsewhere the app shows the available community coverage and discloses gaps. These are rough airport diagrams, not indoor routes, precise entrances, or a user location. No network, account or location access is needed. The **Airports** tab separately handles optional airport detection.
 
 ### Signed SEA departures
 

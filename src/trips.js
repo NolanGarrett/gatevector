@@ -12,6 +12,7 @@ function sanitizeProvider(state,trip) {
   const from=gateCode(state.notice?.from),to=gateCode(state.notice?.to);
   return {
     snapshot:{source:'provider',provider:'AirLabs',checkedAt:s.checkedAt,gate:gateCode(s.gate),destination:allowedAirport(s.destination),
+      arrivalGate:allowedAirport(s.destination)?gateCode(s.arrivalGate):null,arrivalDay:day(s.arrivalDay),arrivalTime:allowedTime(s.arrivalTime),
       localTime:allowedTime(s.localTime),estimateTime:allowedTime(s.estimateTime),estimateDay:day(s.estimateDay),
       actualTime:allowedTime(s.actualTime),actualDay:day(s.actualDay),status:knownStatus.has(s.status)?s.status:'unknown',
       delayMinutes:Number.isInteger(s.delayMinutes)&&s.delayMinutes>=0&&s.delayMinutes<10080?s.delayMinutes:null},
@@ -22,16 +23,23 @@ export function encodeTrips(legs,active,runtime) {
   return JSON.stringify({active,legs:legs.map(l=>({...l,checked:sanitizeProvider(runtime.get(tripKey(l.trip)),l.trip)}))});
 }
 
-export function makeEnteredLeg({number,origin,day,destination='',scheduled='',updated='',updatedDay='',gate=''}) {
+export function makeEnteredLeg({number,origin,day,destination='',scheduled='',updated='',updatedDay='',gate='',arrivalGate='',arrivalDay='',arrivalTime='',journey='',endJourney=false}) {
   const trip = makeTrip(number,origin,day);
   destination = destination.trim().toUpperCase();
   if (destination && (!/^[A-Z]{3}$/.test(destination) || origin.toUpperCase().trim() === destination)) throw new Error('Use a different 3-letter destination, or leave it blank.');
   if (updatedDay && !updated) throw new Error('An updated date needs an updated departure time.');
   if (updatedDay) makeTrip(number,origin,updatedDay);
+  journey = endJourney ? 'end' : journey;
+  if (!['','end','connect'].includes(journey)) throw new Error('Choose a valid journey setting.');
+  if (!destination&&(arrivalGate||arrivalDay||arrivalTime||journey)) throw new Error('Enter the destination to save arrival details or a journey setting.');
+  if (arrivalDay) makeTrip(number,origin,arrivalDay);
+  if (arrivalTime && (!arrivalDay||!allowedTime(arrivalTime))) throw new Error('Enter the destination-local arrival date and a valid time.');
+  if (arrivalGate.trim()&&!gateCode(arrivalGate)) throw new Error('Enter an arrival gate like A6 or leave it blank.');
   const snapshot = {
     ...manualSnapshot(gate,scheduled), destination:destination || null,
     estimateTime:manualSnapshot('',updated).localTime || null,
     estimateDay: updated ? updatedDay || trip.day : null,
+    arrivalGate:gateCode(arrivalGate),arrivalDay:arrivalDay||null,arrivalTime:arrivalTime||null,journey,
   };
   return {trip,snapshot};
 }
@@ -44,12 +52,13 @@ export function decodeTrips(serialized) {
     for (const row of (Array.isArray(obj?.legs) ? obj.legs.slice(0,MAX_LEGS) : [])) {
       try {
         const {trip,snapshot:s} = row;
-        const leg = makeEnteredLeg({...trip,destination:s.destination ?? '',gate:s.gate ?? '',scheduled:s.localTime ?? '',updated:s.estimateTime ?? '',updatedDay:s.estimateDay ?? ''});
+        const leg = makeEnteredLeg({...trip,destination:s.destination ?? '',gate:s.gate ?? '',scheduled:s.localTime ?? '',updated:s.estimateTime ?? '',updatedDay:s.estimateDay ?? '',
+          arrivalGate:s.arrivalGate??'',arrivalDay:s.arrivalDay??'',arrivalTime:s.arrivalTime??'',journey:s.journey??''});
         const key=tripKey(leg.trip);
         if (!seen.has(key)) {
           legs.push(leg); seen.add(key);
           const cached=sanitizeProvider(row.checked,leg.trip);
-          if(cached)runtime.set(key,{trip:leg.trip,...cached,error:'Cached; a new check is required.'});
+          if(cached&&(!leg.snapshot.destination||!cached.snapshot.destination||leg.snapshot.destination===cached.snapshot.destination))runtime.set(key,{trip:leg.trip,...cached,error:'Cached; a new check is required.'});
         }
       } catch { /* Local storage may be corrupted; never render unvalidated data. */ }
     }

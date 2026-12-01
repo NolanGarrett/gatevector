@@ -23,12 +23,16 @@
       <button type="button" role="tab" id="airport-tab" aria-controls="instrument-view" aria-selected="false" tabindex="-1">Airports</button>
     </div>
     <div role="tabpanel" id="instrument-view" aria-labelledby="flight-tab" tabindex="0">
-      <div id="hud" aria-label="Glasses display preview"><p id="hud-header"></p><p id="hud-headline"></p><p id="hud-body"></p><p id="hud-footer"></p></div>
+      <div id="hud" aria-label="Glasses display preview"><p id="hud-header"></p><p id="hud-headline"></p><div id="hud-middle"><p id="hud-body"></p><img id="hud-map" hidden width="288" height="106" alt="Airport diagram; its gate and location labels are listed beside and below it"></div><p id="hud-footer"></p></div>
       <div id="itinerary-controls" hidden>
         <label for="itinerary-airport">Itinerary airport</label><select id="itinerary-airport"></select>
-        <div id="itinerary-detail"><canvas id="itinerary-map" width="288" height="106" hidden aria-label="Offline overview of the selected itinerary airport"></canvas>
+        <form id="itinerary-airport-form" autocomplete="off"><label for="itinerary-airport-code">Find another offline airport</label><div class="actions"><input id="itinerary-airport-code" placeholder="IATA or ICAO" maxlength="12" autocapitalize="characters" required><button type="submit">Open map</button></div><p id="itinerary-form-status" role="status"></p></form>
+        <div id="itinerary-detail">
+          <div class="actions"><button type="button" id="itinerary-prev">Previous map card</button><button type="button" id="itinerary-next">Next map card</button></div>
+          <p class="muted" id="itinerary-card-status" role="status"></p>
           <label for="itinerary-landmark">Itinerary landmark</label><select id="itinerary-landmark"></select>
           <p class="muted" id="itinerary-coverage"></p>
+          <ul id="itinerary-guidance"></ul>
           <p class="muted">Map data: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · OpenFreeMap / OpenMapTiles · OurAirports.</p>
         </div>
       </div>
@@ -82,9 +86,13 @@
         <label>Scheduled departure<input name="scheduled" type="time"></label>
         <label>Updated departure<input name="updated" type="time"></label>
         <label>Updated departure date<input name="updatedDay" type="date"></label>
-        <label>Gate<input name="gate" placeholder="Optional" maxlength="10" autocapitalize="characters"></label>
+        <label>Departure gate<input name="gate" placeholder="Optional" maxlength="10" autocapitalize="characters"></label>
+        <label>Arrival gate<input name="arrivalGate" placeholder="Optional" maxlength="10" autocapitalize="characters"></label>
+        <label>Arrival date at destination<input name="arrivalDay" type="date"></label>
+        <label>Arrival time at destination<input name="arrivalTime" type="time"></label>
+        <label>At the destination<select name="journey"><option value="">Infer from saved legs</option><option value="end">Journey ends here</option><option value="connect">Connection continues</option></select></label>
       </div>
-      <p class="muted">Use departure-airport local time. Enter an updated date if the departure crosses midnight.</p>
+      <p class="muted">Use each airport’s local dates and times. Enter an arrival date/time for overnight connections; choose “Journey ends here” for an intentional stop.</p>
       <button type="submit" class="primary">Save leg</button><p id="form-feedback" role="status"></p>
     </form>
     <details><summary>Paste multiple flight legs</summary>
@@ -96,14 +104,15 @@
     </details>
   </section>
   <section class="panel" aria-labelledby="data-title"><h2 id="data-title">Optional flight data</h2>
-    <p>Manual flights work without any key. AirLabs may require an eligible account or plan; it usually covers departures up to 10 hours ahead.</p>
+    <p>Manual flights work without a key. <a href="https://airlabs.co/signup?package=free&amp;cycle=monthly" target="_blank" rel="noopener noreferrer">Sign up for AirLabs Free</a> for personal use. Free schedules look up to 10 hours ahead and may omit gates and status. GateVector does not sign you up or change your plan.</p>
     <form id="connect" autocomplete="off">
       <label>Your AirLabs key<input id="provider-key" type="password" autocomplete="off" spellcheck="false" maxlength="250"></label>
       <div class="actions"><button id="enable-provider" type="submit">Use key for this session</button><button id="forget-key" type="button" disabled>Disconnect AirLabs</button></div>
     </form>
+    <button id="verify-provider" type="button" disabled>Verify Free schedules access</button>
     <p id="source-status" role="status">AirLabs is disconnected.</p>
-    <p>When connected, checks send the flight number, origin and your key directly to AirLabs. Automatic checks are off unless enabled and only run while this view is visible.</p>
-    <label class="toggle"><input type="checkbox" id="auto" disabled> Check selected flight every 3 minutes while visible</label>
+    <p>Verification sends one schedules request for Miami, not your trip. Flight checks send the number, origin and key directly to AirLabs. The key is kept only in this session. Automatic checks are off by default and limited to 12 per session while visible.</p>
+    <label class="toggle"><input type="checkbox" id="auto" disabled> Check selected flight every 3 minutes while visible (up to 12)</label>
     <a href="https://www.delta.com/flightstatus/search" target="_blank" rel="noopener noreferrer">Official Delta flight status (opens separately)</a>
   </section>
   <footer>GateVector is unaffiliated with Delta, AirLabs, Port of Seattle, and Even Realities.</footer>
